@@ -7,7 +7,7 @@ The alternativa protocol is a custom binary serialisation format created by Alte
 - [A3D2 file design document]()
 ## Format
 ### Optional mask
-The alternativa protocol is based around the optional mask (also called null mask), it is a data structure which allows fields to be marked as optional in the binary data stream, which allows unneeded data to be removed and ultimately reduce the total size of the data. After reading, the optional mask is interpreted as a stream of bits which can be taken as boolean values (where 1 = field is present, 0 = field is not present).
+The alternativa protocol is based around the optional mask (also called null mask), it is a data structure which allows fields to be marked as optional in the binary data stream, which allows unneeded data to be removed and ultimately reduce the total size of the data. After reading, the optional mask is interpreted as a stream of bits which can be taken as boolean values (where 0 = field is present, 1 = field is not present).
 
 There are two types of null mask: long and short which are specified in the first byte of the nullmask.
 #### Short null mask
@@ -39,7 +39,7 @@ There are two types of array: short array and long array; the array is also used
 ```
 00000000 [array items]
 ```
-First bit is 0 and the last 7 bits contain the length of the array, resulting in a maxmimum of 128 array items.
+First bit is 0 and the last 7 bits contain the length of the array, resulting in a maximum of 128 array items.
 #### Long array
 ```
 1L000000 [array length bytes] [array items]
@@ -49,6 +49,7 @@ First bit is 0 and the last 7 bits contain the length of the array, resulting in
 | 0 | Length of array in the last 6 bits of the first byte + next byte    |
 | 1 | Length of array in the last 6 bits of the first byte + next 2 bytes |
 
+This results in a maximum of 16384 array items (when L=0) or 4194304 array items (when L=1).
 # A3D1
 Oldest version of the format which uses the alternativa protocol serialisation format.
 ## Research materials
@@ -57,7 +58,123 @@ Oldest version of the format which uses the alternativa protocol serialisation f
 ```c
 struct A3D1
 {
-
+    short version; // 1
+    short unused;  // 0
+    OptionalMask optionalMask;
+    A3D1Box boxes[];            // Optional
+    A3D1Geometry geometry[];    // Optional
+    A3D1Image images[];         // Optional
+    A3D1Map maps[];             // Optional
+    A3D1Material materials[];   // Optional
+    A3D1Object objects[];       // Optional
+};
+```
+### A3D1Box
+```c
+struct A3D1Box
+{
+    float bounds[];     // Optional
+    int id;             // Optional
+};
+```
+### A3D1Geometry
+```c
+struct A3D1Geometry
+{
+    int id;                             // Optional
+    A3D1IndexBuffer indexBuffer;        // Optional
+    A3D1VertexBuffer vertexBuffers[];   // Optional
+};
+```
+### A3D1Image
+```c
+struct A3D1Image
+{
+    int id;         // Optional
+    char url[];     // Optional
+};
+```
+### A3D1Map
+```c
+struct A3D1Map
+{
+    short channel;  // Required
+    int id;         // Optional
+    int imageID;    // Optional
+    float uOffset;  // Optional
+    float uScale;   // Optional
+    float vOffset;  // Optional
+    float vScale;   // Optional
+};
+```
+### A3D1Material
+```c
+struct A3D1Material
+{
+    int diffuseMapID;       // Optional
+    int glossinessMapID;    // Optional
+    int id;                 // Optional
+    int lightMapID;         // Optional
+    int normalMapID;        // Optional
+    int opacityMapID;       // Optional
+    int specularMapID;      // Optional
+};
+```
+### A3D1Object
+```c
+struct A3D1Object
+{
+    int boundBoxID;             // Optional
+    int geometryID;             // Optional
+    int id;                     // Optional
+    char name[];                // Optional
+    int parentID;               // Optional
+    A3D1Surface surfaces[];     // Optional
+    A3D1Transform transform;    // Optional
+    bool visible;               // Optional
+};
+```
+### A3D1Transform
+```c
+struct A3D1Transform
+{
+    A3DMatrix matrix;   // Optional
+};
+```
+### A3D1IndexBuffer
+```c
+struct A3D1IndexBuffer
+{
+    char byteBuffer[];  // Optional
+    int indexCount;     // Required
+};
+```
+### A3D1VertexBuffer
+```c
+struct A3D1VertexBuffer
+{
+    char attributes[];  // Optional
+    char byteBuffer[];  // Optional
+    short vertexCount;  // Required
+};
+```
+#### attributes
+The `attribute` field specifies the format of each vertex inside the `byteBuffer`, there can be any amount of attributes in any order. It is read as 1 byte integers which each correspond to one of the vertex types:
+```
+0 - position
+1 - normal
+2 - tangent
+3 - joint
+4 - UV1
+5 - UV2
+```
+### A3D1Surface
+```c
+struct A3D1Surface
+{
+    int indexBegin;     // Required
+    int materialID;     // Optional
+    int numTriangles;   // Required
 };
 ```
 
