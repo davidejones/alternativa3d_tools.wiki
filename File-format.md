@@ -221,6 +221,7 @@ The uncompressed package data stores the actual file data:
 ```c
 struct A3D2Package
 {
+    OptionalMask optionalMask;
     A3D2AmbientLight ambientLights[];           // Optional
     A3D2AnimationClip animationClips[];         // Optional
     A3D2AnimationTrack animationTracks[];       // Optional
